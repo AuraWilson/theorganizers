@@ -11,7 +11,7 @@ require_once 'display_organization.php';
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="nav-wrapper">
+    <div class="nav-wrapper">
         <div class="nav-container">
             <div class="left-side-nav-container">
                 <div class="logo">
@@ -22,14 +22,16 @@ require_once 'display_organization.php';
                     <p id="p-university-name">VIRGINIA STATE UNIVERSITY</p>
                 </div>
             </div>
+
             <div class="middle-side-nav-container">
                 <ul>
                     <li><a href="#">Home</a></li>
-                    <li><a href="organizations.html">Organizations</a></li>
+                    <li><a href="organizations.php">Organizations</a></li>
                     <li><a href="#">Calendar</a></li>
                     <li><a href="#">Contact</a></li>
                 </ul>
             </div>
+
             <div class="right-side-nav-container">
                 <div class="concept">
                     <p>STUDENT PROJECT CONCEPT</p>
@@ -39,43 +41,56 @@ require_once 'display_organization.php';
                     <img src="log-in.svg" alt="">
                 </div>
             </div>
-            
         </div>
-    </div>  
+    </div>
+
     <section class="organizations">
-    <h1>Student Organizations</h1>
+        <h1>Student Organizations</h1>
 
-    <table class="organizations-table">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Type</th>
-                <th>Description</th>
-                <th>Advisor</th>
-                <th>Contact</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            <?php if ($result && $result->num_rows > 0): ?>
-                <?php while ($row = $result->fetch_assoc()): ?>
-                    <tr>
-                        <td><?= htmlspecialchars($row['id']) ?></td>
-                        <td><?= htmlspecialchars($row['type']) ?></td>
-                        <td><?= htmlspecialchars($row['description']) ?></td>
-                        <td><?= htmlspecialchars($row['advisor']) ?></td>
-                        <td><?= htmlspecialchars($row['contact']) ?></td>
-                    </tr>
-                <?php endwhile; ?>
-            <?php else: ?>
+        <table class="organizations-table">
+            <thead>
                 <tr>
-                    <td colspan="5">No organizations found.</td>
+                    <th>ID</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Advisor</th>
+                    <th>Contact</th>
+                    <th>Subscription</th>
                 </tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
-</section>
+            </thead>
 
+            <tbody>
+                <?php if ($result && $result->num_rows > 0): ?>
+                    <?php while ($row = $result->fetch_assoc()): ?>
+                        <tr>
+                            <td><?= htmlspecialchars($row['id']) ?></td>
+                            <td><?= htmlspecialchars($row['type']) ?></td>
+                            <td><?= htmlspecialchars($row['description']) ?></td>
+                            <td><?= htmlspecialchars($row['advisor']) ?></td>
+                            <td><?= htmlspecialchars($row['contact']) ?></td>
+
+                            <td>
+                                <form action="request_subscription.php" method="POST">
+                                    <input
+                                        type="hidden"
+                                        name="org_id"
+                                        value="<?= htmlspecialchars($row['id']) ?>"
+                                    >
+                                    <button type="submit" class="subscription-btn">
+                                        Request Subscription
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endwhile; ?>
+                <?php else: ?>
+                    <tr>
+                        <td colspan="6">No organizations found.</td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </section>
 </body>
 </html>
 
