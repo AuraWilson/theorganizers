@@ -178,3 +178,20 @@ body {
 .organizations-table tbody tr:last-child td {
     border-bottom: none;
 }
+
+.subscription-btn {
+    background-color: #166534;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.subscription-btn:hover {
+    background-color: #14532d;
+}
+
