@@ -5,45 +5,48 @@ if ($conn->connect_error) {
     die("Database connection failed.");
 }
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    die("Invalid request method.");
-}
 
-$student_id = 1;
+$student_id = "#TC3289";
 $org_id = trim($_POST["org_id"] ?? "");
 
-if ($org_id === "") {
-    die("Invalid organization ID.");
+if ($_SERVER["REQUEST_METHOD"] !== "POST" || $org_id === "") {
+    die("Invalid request.");
 }
 
-// Verify the organization exists
-$check = $conn->prepare(
-    "SELECT id FROM organization WHERE id = ?"
-);
-$check->bind_param("s", $org_id);
-$check->execute();
-$check->store_result();
 
-if ($check->num_rows === 0) {
-    die("Organization not found.");
-}
-$check->close();
-
-// Insert the subscription request
 $stmt = $conn->prepare(
-    "INSERT INTO subscription_requests
-    (student_id, org_id)
-    VALUES (?, ?)"
+    "SELECT request_id FROM subscription_requests
+     WHERE student_id = ? AND org_id = ?"
 );
+$stmt->bind_param("ss", $student_id, $org_id);
+$stmt->execute();
+$stmt->store_result();
 
-$stmt->bind_param("is", $student_id, $org_id);
+$subscribed = $stmt->num_rows > 0;
+$stmt->close();
 
-if ($stmt->execute()) {
-    echo "Subscription request submitted successfully!";
+if ($subscribed) {
+    
+    $stmt = $conn->prepare(
+        "DELETE FROM subscription_requests
+         WHERE student_id = ? AND org_id = ?"
+    );
 } else {
-    echo "Unable to submit request.";
+    $stmt = $conn->prepare(
+        "INSERT INTO subscription_requests (student_id, org_id)
+         VALUES (?, ?)"
+    );
+}
+
+$stmt->bind_param("ss", $student_id, $org_id);
+
+if (!$stmt->execute()) {
+    die("Unable to update subscription.");
 }
 
 $stmt->close();
 $conn->close();
+
+header("Location: organizations.php");
+exit;
 ?>

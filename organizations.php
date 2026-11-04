@@ -1,5 +1,19 @@
 <?php
 require_once 'display_organization.php';
+$student_id = "#TC3289"; 
+
+$subscriptions = [];
+$stmt = $conn->prepare(
+    "SELECT org_id FROM subscription_requests WHERE student_id = ?"
+);
+$stmt->bind_param("s", $student_id);
+$stmt->execute();
+$subscription_result = $stmt->get_result();
+
+while ($subscription = $subscription_result->fetch_assoc()) {
+    $subscriptions[$subscription['org_id']] = true;
+}
+$stmt->close();
 ?>
 
 <!DOCTYPE html>
@@ -11,6 +25,7 @@ require_once 'display_organization.php';
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    
     <div class="nav-wrapper">
         <div class="nav-container">
             <div class="left-side-nav-container">
@@ -22,16 +37,17 @@ require_once 'display_organization.php';
                     <p id="p-university-name">VIRGINIA STATE UNIVERSITY</p>
                 </div>
             </div>
-
             <div class="middle-side-nav-container">
                 <ul>
-                    <li><a href="#">Home</a></li>
+                    <li><a href="home.html">Home</a></li>
                     <li><a href="organizations.php">Organizations</a></li>
                     <li><a href="#">Calendar</a></li>
                     <li><a href="#">Contact</a></li>
+                    <li><a href="leader_dashboard.php">Requests</a></li>
+                    
+
                 </ul>
             </div>
-
             <div class="right-side-nav-container">
                 <div class="concept">
                     <p>STUDENT PROJECT CONCEPT</p>
@@ -41,8 +57,9 @@ require_once 'display_organization.php';
                     <img src="log-in.svg" alt="">
                 </div>
             </div>
+            
         </div>
-    </div>
+    </div>  
 
     <section class="organizations">
         <h1>Student Organizations</h1>
@@ -76,8 +93,14 @@ require_once 'display_organization.php';
                                         name="org_id"
                                         value="<?= htmlspecialchars($row['id']) ?>"
                                     >
-                                    <button type="submit" class="subscription-btn">
-                                        Request Subscription
+                                    <?php $is_subscribed = isset($subscriptions[$row['id']]); ?>
+
+                                    <button
+                                    type="submit"
+                                    class="subscription-btn"
+                                    style="<?= $is_subscribed ? 'background-color: #dc3545;' : '' ?>"
+                                    >
+                                    <?= $is_subscribed ? 'Unsubscribe' : 'Subscribe' ?>
                                     </button>
                                 </form>
                             </td>
