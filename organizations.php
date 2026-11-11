@@ -43,7 +43,7 @@ $stmt->close();
                     <li><a href="organizations.php">Organizations</a></li>
                     <li><a href="#">Calendar</a></li>
                     <li><a href="#">Contact</a></li>
-                    <li><a href="leader_dashboard.php">Requests</a></li>
+                    <li><a href="my_requests.php">Requests</a></li>
                     
 
                 </ul>
