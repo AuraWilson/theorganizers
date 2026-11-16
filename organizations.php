@@ -1,11 +1,26 @@
 <?php
-require_once 'display_organization.php';
-$student_id = "#TC3289"; 
+session_start();
 
+// Require login
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
+    exit();
+}
+
+require_once 'display_organization.php';
+
+// Get the actual logged-in user
+$student_id = $_SESSION['user_id'];
+
+// Get organizations the user has subscribed to
 $subscriptions = [];
-$stmt = $conn->prepare(
-    "SELECT org_id FROM subscription_requests WHERE student_id = ?"
-);
+
+$stmt = $conn->prepare("
+    SELECT org_id
+    FROM subscription_requests
+    WHERE student_id = ?
+");
+
 $stmt->bind_param("s", $student_id);
 $stmt->execute();
 $subscription_result = $stmt->get_result();
@@ -13,7 +28,29 @@ $subscription_result = $stmt->get_result();
 while ($subscription = $subscription_result->fetch_assoc()) {
     $subscriptions[$subscription['org_id']] = true;
 }
+
 $stmt->close();
+
+// Get organizations managed by the logged-in user
+$managed_organizations = [];
+
+$stmt = $conn->prepare("
+    SELECT org_id
+    FROM leader
+    WHERE user_id = ?
+");
+
+$stmt->bind_param("s", $student_id);
+$stmt->execute();
+$leader_result = $stmt->get_result();
+
+while ($leader = $leader_result->fetch_assoc()) {
+    $managed_organizations[$leader['org_id']] = true;
+}
+
+$stmt->close();
+
+$is_leader = count($managed_organizations) > 0;
 ?>
 
 <!DOCTYPE html>
@@ -25,95 +62,144 @@ $stmt->close();
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    
-    <div class="nav-wrapper">
-        <div class="nav-container">
-            <div class="left-side-nav-container">
-                <div class="logo">
-                    <img src="Hub monogram.svg" id="tech-hub-logo" alt="">
-                </div>
-                <div class="title-and-university">
-                    <p>VSU Organization Hub</p>
-                    <p id="p-university-name">VIRGINIA STATE UNIVERSITY</p>
-                </div>
-            </div>
-            <div class="middle-side-nav-container">
-                <ul>
-                    <li><a href="home.html">Home</a></li>
-                    <li><a href="organizations.php">Organizations</a></li>
-                    <li><a href="#">Calendar</a></li>
-                    <li><a href="#">Contact</a></li>
-                    <li><a href="my_requests.php">Requests</a></li>
-                    
 
-                </ul>
+<div class="nav-wrapper">
+    <div class="nav-container">
+
+        <div class="left-side-nav-container">
+            <div class="logo">
+                <img src="Hub monogram.svg"
+                     id="tech-hub-logo" alt="">
             </div>
-            <div class="right-side-nav-container">
-                <div class="concept">
-                    <p>STUDENT PROJECT CONCEPT</p>
-                </div>
-                <div class="authorize-button">
-                    <p>Log in</p>
-                    <img src="log-in.svg" alt="">
-                </div>
+
+            <div class="title-and-university">
+                <p>VSU Organization Hub</p>
+                <p id="p-university-name">
+                    VIRGINIA STATE UNIVERSITY
+                </p>
             </div>
-            
         </div>
-    </div>  
 
-    <section class="organizations">
-        <h1>Student Organizations</h1>
+        <div class="middle-side-nav-container">
+            <ul>
+                <li><a href="home.html">Home</a></li>
+                <li><a href="organizations.php">Organizations</a></li>
+                <li><a href="#">Calendar</a></li>
+                <li><a href="#">Contact</a></li>
+                <li><a href="my_requests.php">Requests</a></li>
 
-        <table class="organizations-table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Type</th>
-                    <th>Description</th>
-                    <th>Advisor</th>
-                    <th>Contact</th>
-                    <th>Subscription</th>
-                </tr>
-            </thead>
+                <?php if ($is_leader): ?>
+                    <li>
+                        <a href="leader_dashboard.php">
+                            Leader Dashboard
+                        </a>
+                    </li>
+                <?php endif; ?>
+            </ul>
+        </div>
 
-            <tbody>
-                <?php if ($result && $result->num_rows > 0): ?>
-                    <?php while ($row = $result->fetch_assoc()): ?>
-                        <tr>
-                            <td><?= htmlspecialchars($row['id']) ?></td>
-                            <td><?= htmlspecialchars($row['type']) ?></td>
-                            <td><?= htmlspecialchars($row['description']) ?></td>
-                            <td><?= htmlspecialchars($row['advisor']) ?></td>
-                            <td><?= htmlspecialchars($row['contact']) ?></td>
+        <div class="right-side-nav-container">
+            <div class="concept">
+                <p>STUDENT PROJECT CONCEPT</p>
+            </div>
 
-                            <td>
-                                <form action="request_subscription.php" method="POST">
+            <div class="authorize-button">
+                <a href="logout.php">Log out</a>
+                <img src="log-in.svg" alt="">
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<section class="organizations">
+    <h1>Student Organizations</h1>
+
+    <table class="organizations-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Advisor</th>
+                <th>Contact</th>
+                <th>Subscription</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <?php if ($result && $result->num_rows > 0): ?>
+
+                <?php while ($row = $result->fetch_assoc()): ?>
+
+                    <?php
+                    $org_id = $row['id'];
+
+                    $is_subscribed =
+                        isset($subscriptions[$org_id]);
+
+                    $is_managed =
+                        isset($managed_organizations[$org_id]);
+                    ?>
+
+                    <tr>
+                        <td><?= htmlspecialchars($row['id']) ?></td>
+                        <td><?= htmlspecialchars($row['type']) ?></td>
+                        <td><?= htmlspecialchars($row['description']) ?></td>
+                        <td><?= htmlspecialchars($row['advisor']) ?></td>
+                        <td><?= htmlspecialchars($row['contact']) ?></td>
+
+                        <td>
+                            <?php if ($is_managed): ?>
+
+                                <span>
+                                    Your Organization
+                                </span>
+
+                            <?php else: ?>
+
+                                <form
+                                    action="request_subscription.php"
+                                    method="POST"
+                                >
                                     <input
                                         type="hidden"
                                         name="org_id"
-                                        value="<?= htmlspecialchars($row['id']) ?>"
+                                        value="<?= htmlspecialchars($org_id) ?>"
                                     >
-                                    <?php $is_subscribed = isset($subscriptions[$row['id']]); ?>
 
                                     <button
-                                    type="submit"
-                                    class="subscription-btn"
-                                    style="<?= $is_subscribed ? 'background-color: #dc3545;' : '' ?>"
+                                        type="submit"
+                                        class="subscription-btn"
+                                        style="<?= $is_subscribed
+                                            ? 'background-color: #dc3545;'
+                                            : '' ?>"
                                     >
-                                    <?= $is_subscribed ? 'Unsubscribe' : 'Subscribe' ?>
+                                        <?= $is_subscribed
+                                            ? 'Unsubscribe'
+                                            : 'Subscribe' ?>
                                     </button>
                                 </form>
-                            </td>
-                        </tr>
-                    <?php endwhile; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="6">No organizations found.</td>
+
+                            <?php endif; ?>
+                        </td>
                     </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </section>
+
+                <?php endwhile; ?>
+
+            <?php else: ?>
+
+                <tr>
+                    <td colspan="6">
+                        No organizations found.
+                    </td>
+                </tr>
+
+            <?php endif; ?>
+        </tbody>
+    </table>
+</section>
+
 </body>
 </html>
 
